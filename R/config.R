@@ -156,6 +156,10 @@ new_config <- function() {
     test_trend=FALSE,                    ## whether the prior variance of that shrinkage is fitted against mean feature intensity instead of being flat; honored by test_method "prolfqua", where it makes the prior the one test_method="trend" uses, and by "deqms", where it sets the limma prior beneath DEqMS's count-based one and so moves the limma columns of the returned table but no column test_h0() reports, which test_h0() warns about; "trend" always trends and the remaining methods cannot, which test_h0() also warns about rather than refusing; overridden by test_h0(trend=); unrelated to test_method
     test_random_obs=TRUE,                ## whether the feature level mixed model paths, test_method %in% c("prolfqua_lmer", "msqrob_agg"), add a random observation effect to the random feature effect; TRUE is the calibrated model; FALSE gives the feature-only structure both packages document, which is anti-conservative; see test_prolfqua() and test_msqrob()
     test_ridge=FALSE,                    ## whether test_method="msqrob_agg" penalizes the fixed effects, msqrob2::msqrobAggregate(ridge=TRUE); FALSE is msqrob2's own default throughout; TRUE shrinks the coefficients toward zero, so the reported logFC is not comparable to what the other methods report, renames the fitted parameters, and refuses a mean model with fewer than two non-intercept columns; see test_msqrob()
+    test_rots_B=1000,                    ## resamples for test_method="rots_turbo"; integer >= 2
+    test_rots_K=NA,                      ## largest top list size for rots_turbo; NA: floor(features / 4)
+    test_rots_resample="fl_wild",        ## rots_turbo null; in c("fl_wild", "free")
+    n_cores=1,                           ## cores for parallel steps; NA: detect; always 1 on Windows; see get_cores()
 
     ## run_order character vector with elements from f.run_order_steps(), which is {"normalize", "combine_replicates", "combine_features", "filter_state", "impute"}; check_config() refuses any other name, and run() warns about a repeat:
     run_order=c("normalize", "combine_replicates", "combine_features", "filter_state", "impute"),   ## order of workflow operations
@@ -293,11 +297,12 @@ check_config <- function(config) {
     "log_file", "feature_mid_out",
     "sample_mid_out", "data_mid_out", "result_mid_out", "suffix_out",
     "normalization_method", "feature_aggregation", "impute_method", "test_method",
-    "estimability")
+    "estimability", "test_rots_resample")
 
   scalar_counts <- c("n_samples_min", "n_features_min", "impute_n_pts",
     "impute_k", "impute_npcs", "impute_aug_steps", "test_prior_df",
-    "n_distinct_numeric_warn", "width", "df_resid_min")
+    "n_distinct_numeric_warn", "width", "df_resid_min", "test_rots_B")
+  scalar_counts_na <- c("n_cores", "test_rots_K")
   
   scalar_props <- c("normalization_quantile", "impute_quantile", "impute_span",
     "impute_alpha", "normalization_span")
@@ -320,7 +325,7 @@ check_config <- function(config) {
   
   noms <- names(config)
   all_noms <- c(
-    scalar_character, scalar_counts, scalar_props,
+    scalar_character, scalar_counts, scalar_counts_na, scalar_props,
     scalar_positive, scalar_nonpositive, scalar_logical, scalar_formula,
     vector_character, vector_props,
     list_character
@@ -496,6 +501,29 @@ check_config <- function(config) {
           "; value:", config[[nom]], config=config)
       }
     }
+  }
+
+  lo <- c(n_cores=1, test_rots_K=6)
+  for(nom in intersect(scalar_counts_na, names(config))) {
+    v <- config[[nom]]
+    if(!(length(v) %in% 1 && (is.numeric(v) || is.logical(v)))) {
+      f.err("check_config: param not scalar count or NA; param:", nom, "; value:", v,
+        config=config)
+    }
+    if(!is.na(v) && (!is.finite(v) || v != round(v) || v < lo[[nom]])) {
+      f.err("check_config: param not NA or an integer >=", lo[[nom]], "; param:", nom,
+        "; value:", v, config=config)
+    }
+  }
+
+  if("test_rots_B" %in% names(config) && config$test_rots_B < 2) {
+    f.err("check_config: test_rots_B < 2; value:", config$test_rots_B, config=config)
+  }
+
+  if("test_rots_resample" %in% names(config) &&
+      !(config$test_rots_resample %in% c("fl_wild", "free"))) {
+    f.err("check_config: unexpected test_rots_resample:", config$test_rots_resample,
+      "; allowed: fl_wild free", config=config)
   }
 
   ## estimability is an ordered requirement, each level strictly stronger than

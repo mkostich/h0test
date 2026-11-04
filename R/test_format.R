@@ -110,7 +110,7 @@ f.test_coefs <- function(result, method, design, config) {
   ## mixed path fits one model per gene; falls back to stats::lm() for a gene
   ##   with a single feature:
 
-  if(method %in% "prolfqua_lmer") {
+  if(method %in% c("prolfqua_lmer", "rots_turbo")) {
     coefs <- result$coefs
     if(!is.matrix(coefs) || !all(cols %in% colnames(coefs))) return(NULL)
     return(coefs[, cols, drop=F])
@@ -423,3 +423,21 @@ f.format_limma <- function(tbl, config) {
   return(tbl)
 }
 
+
+## helper for test_h0():
+
+f.format_rots <- function(tbl, config) {
+
+  nom <- c("feature", "d", "pval", "p.adj")
+  if(!is.data.frame(tbl) || !all(nom %in% names(tbl))) {
+    f.err("f.format_rots: expected a data.frame with", nom, "; names(tbl):", names(tbl),
+      config=config)
+  }
+
+  tbl <- data.frame(feature=tbl$feature, expr=as.numeric(NA), logfc=as.numeric(NA),
+    stat=tbl$d, lod=as.numeric(NA), pval=tbl$pval, adj_pval=tbl$p.adj)
+  tbl <- tbl[order(tbl$pval, decreasing=F), , drop=F]
+  rownames(tbl) <- NULL
+
+  return(tbl)
+}

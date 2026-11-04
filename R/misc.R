@@ -1699,3 +1699,38 @@ f.quantile <- function(v, config, probs=NULL, digits=3, na.rm=T) {
   f.log_obj(round(stats::quantile(v, probs=probs, na.rm=na.rm), digits=digits), config)
 }
 
+
+#' Number of cores to use
+#' @description
+#'   Resolves \code{config$n_cores} to a worker count for parallel steps such as
+#'     \code{h0testr::test_rots_turbo()}.
+#' @param config List; uses \code{n_cores}: a whole number, or \code{NA} to detect the
+#'   cores this process may use (CPU affinity, \code{SLURM_CPUS_PER_TASK}, cgroup quota;
+#'   the smallest wins). Missing means 1.
+#' @return Integer scalar; always 1 on Windows.
+#' @examples
+#' h0testr::get_cores(list(n_cores=4))
+#' h0testr::get_cores(list(n_cores=NA))
+#' @export
+
+get_cores <- function(config=list()) {
+  n <- config$n_cores
+  if(.Platform$OS.type %in% "windows" || is.null(n)) return(1L)
+  if(!is.na(n)) return(as.integer(n))
+
+  cg <- NA_real_
+  cgl <- tryCatch(readLines("/proc/self/cgroup"), error=function(e) "",
+    warning=function(w) "")
+  path <- sub("^0::", "", grep("^0::", cgl, value=TRUE)[1])
+  while(!is.na(path)) {
+    f <- file.path("/sys/fs/cgroup", path, "cpu.max")
+    v <- if(file.exists(f)) strsplit(readLines(f, n=1, warn=FALSE), " ")[[1]] else "max"
+    if(!(v[1] %in% "max")) cg <- min(cg, ceiling(as.numeric(v[1]) / as.numeric(v[2])),
+      na.rm=TRUE)
+    path <- if(path %in% c("/", "", ".")) NA else dirname(path)
+  }
+  aff <- tryCatch(length(parallel::mcaffinity()), error=function(e) 0L)
+  n <- min(if(aff > 0) aff else parallel::detectCores(), cg,
+    suppressWarnings(as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))), na.rm=TRUE)
+  max(1L, as.integer(n), na.rm=TRUE)
+}
