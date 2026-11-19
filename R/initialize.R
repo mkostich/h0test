@@ -236,7 +236,9 @@ f.subset_covariates <- function(state, config) {
   
   f.msg("subsetting sample metadata", config=config)
   
-  noms <- unique(c(config$obs_id_col, config$sample_id_col, vars))
+  within <- if(is.null(config$permute_within)) "" else config$permute_within
+  noms <- unique(c(config$obs_id_col, config$sample_id_col, vars,
+    if(nzchar(within) && within %in% names(state$samples)) within))
   state$samples <- state$samples[, noms, drop=FALSE]
 
   return(state)
