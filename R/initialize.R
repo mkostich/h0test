@@ -53,6 +53,19 @@ read_data <- function(config) {
   file_path <- paste(config$dir_in, config$sample_file_in, sep="/")
   samps <- utils::read.table(file_path, header=T, sep="\t", quote="", as.is=T)
   
+  ## read.table() applies make.names() to data colnames; match ids:
+  for(nom in unique(c(config$obs_id_col, config$sample_id_col))) {
+    if(!(nom %in% names(samps))) next
+    old <- as.character(samps[[nom]])
+    new <- make.names(old)
+    i <- which(old != new)
+    if(length(i)) {
+      f.msg("read_data: make.names() changed", length(i), "of", length(old), "values of",
+        nom, "; first:", old[i[1]], "->", new[i[1]], config=config)
+      samps[[nom]] <- new
+    }
+  }
+
   file_path <- paste(config$dir_in, config$data_file_in, sep="/")
   exprs <- utils::read.table(file_path, header=T, sep="\t", quote="", as.is=T)
   exprs <- as.matrix(exprs)
