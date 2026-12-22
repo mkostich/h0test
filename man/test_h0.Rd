@@ -152,6 +152,7 @@ Tests for differential expression using method specified in config.
     \code{prolfqua} \tab Use \code{prolfqua::strategy_lm()} on each feature. \cr
     \code{prolfqua_lmer} \tab Use \code{prolfqua::strategy_lmer()}: one mixed model per gene over the rows of its features, with the feature and the observation as random effects. \cr
     \code{voom}   \tab Use \code{limma::voom()}. \cr
+    \code{rots_turbo} \tab Use \code{h0testr::test_rots_turbo()}, a modified linear model ROTS; \code{stat} is its \code{d}. \cr
   }
   Two feature level mixed model paths fit the same random structure by different
     engines. \code{"prolfqua_lmer"} takes Satterthwaite degrees of freedom for the

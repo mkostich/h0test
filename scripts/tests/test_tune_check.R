@@ -273,7 +273,7 @@ report(logged(paste(n_proda, "of", n_key, "unpermuted combination(s)"), since=m)
   "and says how many unpermuted combinations have no permuted counterpart")
 report(logged("have no permuted counterpart", since=m),
   "and says which direction the mismatch is in")
-report(!logged("permuted combination(s) are absent from", since=m),
+report(!logged("permuted combination(s) absent from", since=m),
   "and does not report a mismatch in the other direction, there being none")
 
 if(!inherits(res_m0, "try-error")) {
@@ -308,7 +308,7 @@ res_m1 <- chk(dir_m1)
 
 report(!inherits(res_m1, "try-error"),
   "an unpermuted set missing combinations still runs")
-report(logged(paste(n_deqms, "of", n_key, "permuted combination(s) are absent from"),
+report(logged(paste(n_deqms, "of", n_key, "permuted combination(s) absent from"),
   since=m), "and says how many permuted combinations have no unpermuted counterpart")
 report(logged(unperm_file, since=m), "and names the file they are absent from")
 report(!logged("have no permuted counterpart", since=m),
@@ -333,7 +333,7 @@ report(!inherits(res_m2, "try-error"), "a mismatch in both directions still runs
 report(logged(paste(n_proda, "of", n_key - n_deqms, "unpermuted combination(s)"),
   since=m), "and counts the unpermuted side against the combinations actually present")
 report(logged(paste(n_deqms, "of", n_key - n_proda,
-  "permuted combination(s) are absent from"), since=m),
+  "permuted combination(s) absent from"), since=m),
   "and counts the permuted side the same way")
 
 ## and the fixture as shipped, so that the warnings are known not to fire on a sweep
@@ -343,7 +343,7 @@ m <- mark()
 invisible(chk(dir_base))
 report(!logged("have no permuted counterpart", since=m),
   "neither warning fires on the fixture as shipped")
-report(!logged("permuted combination(s) are absent from", since=m),
+report(!logged("permuted combination(s) absent from", since=m),
   "in either direction")
 
 ###############################################################################
@@ -450,7 +450,7 @@ dir_s2 <- mk_dir("skip_every", function(d, f) {
 })
 report(inherits(chk(dir_s2), "try-error"),
   "permuted results in which nothing at all was tested are refused")
-report(logged("no permuted result row has ntests above 0", since=m),
+report(logged("no permuted result has ntests >0", since=m),
   "with a message saying there is nothing to estimate an fdr from")
 
 ## the fixture as shipped has no such row, so none of this fires on it:

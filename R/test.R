@@ -14,7 +14,7 @@
 test_methods <- function() {
   return(
     c("lm", "trend", "deqms", "msqrob", "msqrob_agg", "proda", "prolfqua",
-      "prolfqua_lmer", "voom")
+      "prolfqua_lmer", "voom", "rots_turbo")
   )
 }
 
@@ -118,6 +118,7 @@ f.note_trend <- function(method, trend, given, config) {
 #'     \code{prolfqua} \tab Use \code{prolfqua::strategy_lm()} on each feature. \cr
 #'     \code{prolfqua_lmer} \tab Use \code{prolfqua::strategy_lmer()}: one mixed model per gene over the rows of its features, with the feature and the observation as random effects. \cr
 #'     \code{voom}   \tab Use \code{limma::voom()}. \cr
+#'     \code{rots_turbo} \tab Use \code{h0testr::test_rots_turbo()}, a modified linear model ROTS; \code{stat} is its \code{d}. \cr
 #'   }
 #'   Two feature level mixed model paths fit the same random structure by different
 #'     engines. \code{"prolfqua_lmer"} takes Satterthwaite degrees of freedom for the
@@ -350,6 +351,9 @@ test_h0 <- function(state, config, method=NULL,
     result <- test_prolfqua(state, config,
       is_log_transformed=is_log_transformed, mixed=TRUE)
     tbl2 <- f.format_prolfqua(result$hits, test_col, config)
+  } else if(method %in% "rots_turbo") {
+    result <- test_rots_turbo(state, config)
+    tbl2 <- f.format_rots(result$hits, config)
   } else if(method %in% "voom") {
     result <- test_voom(state, config)
     tbl2 <- f.format_limma(result$hits, config)

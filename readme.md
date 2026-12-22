@@ -282,6 +282,10 @@ test_moderate=TRUE                  ## whether to shrink the per-feature error v
 test_trend=FALSE                    ## whether that shrinkage prior is fitted against mean feature intensity rather than being flat; honored by test_method %in% c("prolfqua", "deqms"); unrelated to test_method="trend", which always trends
 test_random_obs=TRUE                ## whether test_method %in% c("prolfqua_lmer", "msqrob_agg") add a random observation effect to the random feature effect; TRUE is the calibrated model
 test_ridge=FALSE                    ## whether test_method="msqrob_agg" penalizes the fixed effects; TRUE shrinks coefficients toward zero, so its logFC is not comparable with the other methods'
+test_rots_B=1000                    ## resamples for test_method "rots_turbo"
+test_rots_K=NA                      ## largest top list size for "rots_turbo"; NA: floor(features / 4)
+test_rots_resample="fl_wild"        ## "rots_turbo" resampling: "fl_wild" or "free"
+n_cores=1                           ## workers for parallel steps; NA: detect; see h0testr::get_cores()
 ## run_order character vector with elements from {"normalize", "combine_replicates", "combine_features", "filter_state", "impute"}:
 run_order=c("normalize", "combine_replicates", "combine_features", "filter_state", "impute")   ## order of workflow operations
 
@@ -584,6 +588,12 @@ Method used for hypothesis testing.
   features, with a random feature effect and, when `config$test_random_obs` is 
   `TRUE`, a random observation effect, falling back to `stats::lm()` for a gene 
   with a single feature. Denominator degrees of freedom are Satterthwaite.
+
+**rots_turbo**: A modified linear model ROTS (reproducibility-optimized test
+  statistic; Suomi et al., 2017, https://doi.org/10.1371/journal.pcbi.1005562; Elo et al.,
+  2008, https://doi.org/10.1109/TCBB.2007.1078): Freedman-Lane / wild bootstrap resampling,
+  per missingness pattern QR fits, permutation p-values with BH. Differs from `ROTS::ROTS()`;
+  see `?h0testr::test_rots_turbo`. Base R only; parallel over `config$n_cores`.
 
 **trend**: Flow: `limma::lmFit() -> limma::eBayes(trend=T) -> limma::topTable()`
 
